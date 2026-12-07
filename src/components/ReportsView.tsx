@@ -1,18 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, TrendingUp } from 'lucide-react';
-import { TransactionRecord } from '../types/cashier';
+import { AppSettings, TransactionRecord } from '../types/cashier';
 import { formatTHB, roundMoney } from '../utils/calculatorEngine';
 import { formatPaymentMethodThai, formatThaiDateTime } from '../utils/exportUtils';
 import { formatPromptPayDisplay } from '../utils/promptPay';
 
 interface ReportsViewProps {
   transactions: TransactionRecord[];
+  settings: AppSettings;
   onOpenReceipt: (tx: TransactionRecord) => void;
 }
 
 type DatePreset = 'today' | '7days' | 'month' | 'custom' | 'all';
 
-export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, onOpenReceipt }) => {
+export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings, onOpenReceipt }) => {
   const [preset, setPreset] = useState<DatePreset>('today');
   const [customDate, setCustomDate] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
