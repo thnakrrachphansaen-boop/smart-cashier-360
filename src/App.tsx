@@ -355,7 +355,6 @@ export default function App() {
             {activeTab === 'reports' && (
               <ReportsView
                 transactions={transactions}
-                settings={settings}
                 onOpenReceipt={(tx) => setActiveReceipt(tx)}
               />
             )}
