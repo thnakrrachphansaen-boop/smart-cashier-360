@@ -537,6 +537,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <button
               type="button"
               data-haptic="operator"
+              data-sound="key"
               onClick={() => appendToken('÷')}
               className="h-full min-h-0 rounded-xl sm:rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-500/25 active:scale-[0.96] transition-all"
             >
@@ -545,6 +546,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <button
               type="button"
               data-haptic="operator"
+              data-sound="key"
               onClick={() => appendToken('×')}
               className="h-full min-h-0 rounded-xl sm:rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-500/25 active:scale-[0.96] transition-all"
             >
@@ -556,6 +558,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
               <button
                 key={digit}
                 type="button"
+                data-sound="key"
                 onClick={() => appendToken(digit)}
                 className="h-full min-h-0 rounded-xl sm:rounded-2xl bg-slate-100 dark:bg-[#1E293B] border border-slate-200/70 dark:border-slate-700/60 text-slate-950 dark:text-white font-black text-3xl sm:text-4xl lg:text-[2.75rem] leading-none tabular-nums hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.96] transition-all"
               >
@@ -565,6 +568,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <button
               type="button"
               data-haptic="operator"
+              data-sound="key"
               onClick={() => appendToken('-')}
               className="h-full min-h-0 rounded-xl sm:rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-500/25 active:scale-[0.96] transition-all"
             >
@@ -585,6 +589,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <button
               type="button"
               data-haptic="operator"
+              data-sound="key"
               onClick={() => appendToken('+')}
               className="h-full min-h-0 rounded-xl sm:rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-500/25 active:scale-[0.96] transition-all"
             >
@@ -605,6 +610,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <button
               type="button"
               data-haptic="operator"
+              data-sound="key"
               onClick={handleEquals}
               aria-label="เท่ากับ"
               className="row-span-2 h-full min-h-0 rounded-xl sm:rounded-2xl bg-blue-600 text-white font-bold text-xl sm:text-2xl shadow-md shadow-blue-600/25 hover:bg-blue-500 active:scale-[0.96] transition-all"
