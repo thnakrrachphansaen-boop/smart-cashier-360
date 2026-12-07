@@ -65,7 +65,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [saveError, setSaveError] = useState<string>('');
   const [scanNow, setScanNow] = useState<Date>(() => new Date());
   const saveLockRef = useRef<boolean>(false);
-  const wasOpenRef = useRef<boolean>(false);
   const initializedOpenRef = useRef<boolean>(false);
 
   // Initialize modal inputs only when opening (never wipe user-entered amount while open)
@@ -196,6 +195,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         payload,
         amount: activeQrAmount,
         promptPayNumber: phoneValidation.sanitized,
+        promptPayName: settings.promptPayName,
         shopName: settings.shopName,
         transactionRefNo,
         timestampText: scanDateTime.fullText,
