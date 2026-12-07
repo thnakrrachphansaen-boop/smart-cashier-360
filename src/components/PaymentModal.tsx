@@ -11,8 +11,6 @@ import {
   Maximize2,
   QrCode,
   ShieldAlert,
-  Volume2,
-  VolumeX,
   Wallet,
   X,
 } from 'lucide-react';
@@ -22,12 +20,7 @@ import { formatPromptPayDisplay, generatePromptPayPayload, validatePromptPayTarg
 import { downloadCanvasAsPNG, formatScanDateTime, renderPromptPayCardCanvas } from '../utils/exportUtils';
 import { triggerHaptic } from '../utils/haptics';
 import {
-  isVoiceAnnouncementSupported,
-  loadVoiceEnabled,
-  saveVoiceEnabled,
-  speakPaymentAnnouncement,
   stopVoiceAnnouncement,
-  warmUpThaiVoices,
 } from '../utils/voiceAnnouncement';
 
 interface PaymentModalProps {
@@ -71,16 +64,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string>('');
   const [scanNow, setScanNow] = useState<Date>(() => new Date());
-  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => loadVoiceEnabled());
   const saveLockRef = useRef<boolean>(false);
   const wasOpenRef = useRef<boolean>(false);
   const initializedOpenRef = useRef<boolean>(false);
-  const voiceEnabledRef = useRef<boolean>(voiceEnabled);
-  const voiceSupported = useMemo(() => isVoiceAnnouncementSupported(), []);
-
-  useEffect(() => {
-    voiceEnabledRef.current = voiceEnabled;
-  }, [voiceEnabled]);
 
   // Initialize modal inputs only when opening (never wipe user-entered amount while open)
   useEffect(() => {
@@ -101,20 +87,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       initializedOpenRef.current = false;
     }
   }, [isOpen, initialMethod, settings.promptPayNumber, summary.netTotal]);
-
-  // Play voice announcement once when payment page opens, and stop when it closes
-  useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      wasOpenRef.current = true;
-      warmUpThaiVoices();
-      if (voiceEnabledRef.current) {
-        speakPaymentAnnouncement(initialMethod);
-      }
-    } else if (!isOpen && wasOpenRef.current) {
-      wasOpenRef.current = false;
-      stopVoiceAnnouncement();
-    }
-  }, [isOpen, initialMethod]);
 
   useEffect(() => {
     return () => {
@@ -187,49 +159,20 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     [paymentCalc.changeAmount]
   );
 
-  // PromptPay EMVCo QR generation whenever QR amount or target number changes
   const activeQrAmount = method === 'qr' ? qrInputNum : method === 'mixed' ? paymentCalc.qrAmount : 0;
-  const phoneValidation = useMemo(() => validatePromptPayTarget(phoneInput), [phoneInput]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!isOpen || activeQrAmount <= 0 || (method !== 'qr' && method !== 'mixed')) {
-      setQrDataUrl('');
-      setQrError(activeQrAmount <= 0 && method === 'qr' ? 'กรุณากรอกหรือเลือกยอดเงินที่ต้องการรับชำระ' : '');
-      return;
+  const phoneValidation = useMemo(() => {
+    const result = validatePromptPayTarget(phoneInput);
+    if (result.valid && result.kind !== settings.promptPayType) {
+      return {
+        ...result,
+        valid: false,
+        message: settings.promptPayType === 'mobile'
+          ? 'กรุณาใช้เบอร์โทรศัพท์พร้อมเพย์ 10 หลักตามประเภทที่เลือก'
+          : 'กรุณาใช้เลขประจำตัวประชาชน/ผู้เสียภาษี 13 หลักตามประเภทที่เลือก',
+      };
     }
-
-    if (!phoneValidation.valid) {
-      setQrDataUrl('');
-      setQrError(phoneInput ? phoneValidation.message || 'เบอร์พร้อมเพย์ไม่ถูกต้อง' : 'กรุณากรอกเบอร์พร้อมเพย์เพื่อสร้าง QR');
-      return;
-    }
-
-    (async () => {
-      try {
-        const payload = generatePromptPayPayload(phoneValidation.sanitized, activeQrAmount);
-        const url = await QRCode.toDataURL(payload, {
-          width: 512,
-          margin: 2,
-          errorCorrectionLevel: 'M',
-          color: { dark: '#0F172A', light: '#FFFFFF' },
-        });
-        if (!cancelled) {
-          setQrDataUrl(url);
-          setQrError('');
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setQrDataUrl('');
-          setQrError(err instanceof Error ? err.message : 'ไม่สามารถสร้าง QR ได้');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, activeQrAmount, method, phoneInput, phoneValidation]);
+    return result;
+  }, [phoneInput, settings.promptPayType]);
 
   if (!isOpen) return null;
 
@@ -276,24 +219,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     onClose();
   };
 
-  const handleToggleVoice = () => {
-    const next = !voiceEnabled;
-    setVoiceEnabled(next);
-    voiceEnabledRef.current = next;
-    saveVoiceEnabled(next);
-    if (!next) {
-      stopVoiceAnnouncement();
-    }
-  };
-
   const handleSelectMethod = (nextMethod: PaymentMethod) => {
     if (nextMethod === method) return;
     setMethod(nextMethod);
     if (nextMethod === 'qr' && !qrAmountInput && summary.netTotal > 0) {
       setQrAmountInput(String(summary.netTotal));
-    }
-    if (voiceEnabledRef.current) {
-      speakPaymentAnnouncement(nextMethod);
     }
   };
 
@@ -419,7 +349,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <p className="text-sm sm:text-base font-extrabold tracking-wide text-[#113F67]">
             Thai QR Payment · พร้อมเพย์
           </p>
-          <p className="text-xs sm:text-sm font-medium text-slate-500 mb-3">{settings.shopName}</p>
+          <p className="text-xs sm:text-sm font-medium text-slate-500 mb-1">{settings.shopName}</p>
+          {settings.promptPayName && <p className="text-xs font-semibold text-slate-600 mb-3">ชื่อบัญชี: {settings.promptPayName}</p>}
 
           <div className="rounded-3xl border-2 border-slate-200 bg-white p-4 sm:p-5 shadow-xl">
             <img
@@ -490,32 +421,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {voiceSupported && (
-                <button
-                  type="button"
-                  onClick={handleToggleVoice}
-                  aria-pressed={voiceEnabled}
-                  aria-label={voiceEnabled ? 'ปิดเสียงแจ้งเตือน' : 'เปิดเสียงแจ้งเตือน'}
-                  className={`inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap ${
-                    voiceEnabled
-                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {voiceEnabled ? (
-                    <>
-                      <Volume2 className="h-4 w-4 shrink-0" />
-                      <span>เปิดเสียง</span>
-                    </>
-                  ) : (
-                    <>
-                      <VolumeX className="h-4 w-4 shrink-0" />
-                      <span>ปิดเสียง</span>
-                    </>
-                  )}
-                </button>
-              )}
-              <button
+            <button
                 type="button"
                 onClick={handleClose}
                 aria-label="กลับไปหน้าเครื่องคิดเงิน"
@@ -823,6 +729,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       <div className="text-xs text-slate-600 mt-0.5">
                         {formatPromptPayDisplay(phoneValidation.sanitized)}
                       </div>
+                      {settings.promptPayName && <div className="text-xs font-semibold text-slate-600 mt-1">ชื่อบัญชี: {settings.promptPayName}</div>}
                     </div>
 
                     {/* Fitted Scan Reference Info: Date/Time + Ref Number (ว/ด/ปี) */}
