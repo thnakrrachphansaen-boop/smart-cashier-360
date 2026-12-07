@@ -101,11 +101,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const money = (n: number) => Math.round(n * 100) / 100;
     return { referenceCode: 'RPT-' + stamp + '-ALL', generatedAt: new Date().toISOString(), periodLabel: 'ข้อมูลทั้งหมด', shopName: settings.shopName, promptPayNumber: settings.promptPayNumber, subtotalBeforeDiscountTotal: money(subtotalBeforeDiscountTotal), totalRevenue: money(totalRevenue), count, averagePerBill: count ? money(totalRevenue / count) : 0, cashTotal: money(cashTotal), qrTotal: money(qrTotal), mixedTotal: money(mixedTotal), discountTotal: money(discountTotal), vatTotal: money(vatTotal), dailyRows: [...daily.entries()].sort((a, b) => a[0].localeCompare(b[0])).map((entry) => entry[1]), transactions };
   };
-  const handleExportHistory = (kind: 'csv' | 'pdf' | 'png' | 'jpg') => {
-    try { if (kind === 'csv') exportTransactionsToCSV(transactions); else if (kind === 'pdf') exportTransactionsToPDF(transactions); else if (kind === 'png') void exportTransactionsToPNG(transactions); else void exportTransactionsToJPG(transactions); showMsg('ok', 'ส่งออกประวัติเป็น ' + kind.toUpperCase() + ' แล้ว'); } catch { showMsg('err', 'ไม่สามารถส่งออกประวัติได้'); }
+  const handleExportHistory = async (kind: 'csv' | 'pdf' | 'png' | 'jpg') => {
+    try {
+      if (kind === 'csv') exportTransactionsToCSV(transactions);
+      else if (kind === 'pdf') exportTransactionsToPDF(transactions);
+      else if (kind === 'png') await exportTransactionsToPNG(transactions);
+      else await exportTransactionsToJPG(transactions);
+      showMsg('ok', 'ส่งออกประวัติเป็น ' + kind.toUpperCase() + ' แล้ว');
+    } catch { showMsg('err', 'ไม่สามารถส่งออกประวัติได้'); }
   };
-  const handleExportSummary = (kind: 'csv' | 'pdf' | 'png' | 'jpg') => {
-    try { const report = buildAllTimeReport(); if (kind === 'csv') exportReportSummaryToCSV(report); else if (kind === 'pdf') downloadReportPDF(report); else if (kind === 'png') void downloadReportPNG(report); else void downloadReportJPG(report); showMsg('ok', 'ส่งออกรายงานสรุปเป็น ' + kind.toUpperCase() + ' แล้ว'); } catch { showMsg('err', 'ไม่สามารถส่งออกรายงานสรุปได้'); }
+  const handleExportSummary = async (kind: 'csv' | 'pdf' | 'png' | 'jpg') => {
+    try {
+      const report = buildAllTimeReport();
+      if (kind === 'csv') exportReportSummaryToCSV(report);
+      else if (kind === 'pdf') downloadReportPDF(report);
+      else if (kind === 'png') await downloadReportPNG(report);
+      else await downloadReportJPG(report);
+      showMsg('ok', 'ส่งออกรายงานสรุปเป็น ' + kind.toUpperCase() + ' แล้ว');
+    } catch { showMsg('err', 'ไม่สามารถส่งออกรายงานสรุปได้'); }
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -363,11 +376,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="space-y-3">
           <div className="text-xs font-bold text-slate-600 dark:text-slate-300">ส่งออกประวัติการคิดเงินทั้งหมด</div>
           <div className="grid grid-cols-4 gap-2">
-            {(['csv', 'pdf', 'png', 'jpg'] as const).map((kind) => <button key={kind} type="button" disabled={!transactions.length} onClick={() => handleExportHistory(kind)} className="min-h-[42px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40">{kind.toUpperCase()}</button>)}
+            {(['csv', 'pdf', 'png', 'jpg'] as const).map((kind) => <button key={kind} type="button" disabled={!transactions.length} onClick={() => void handleExportHistory(kind)} className="min-h-[42px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40">{kind.toUpperCase()}</button>)}
           </div>
           <div className="text-xs font-bold text-slate-600 dark:text-slate-300">ส่งออกรายงานสรุปยอดทั้งหมด</div>
           <div className="grid grid-cols-4 gap-2">
-            {(['csv', 'pdf', 'png', 'jpg'] as const).map((kind) => <button key={kind} type="button" disabled={!transactions.length} onClick={() => handleExportSummary(kind)} className="min-h-[42px] rounded-xl bg-blue-600 text-xs font-bold text-white disabled:opacity-40">{kind.toUpperCase()}</button>)}
+            {(['csv', 'pdf', 'png', 'jpg'] as const).map((kind) => <button key={kind} type="button" disabled={!transactions.length} onClick={() => void handleExportSummary(kind)} className="min-h-[42px] rounded-xl bg-blue-600 text-xs font-bold text-white disabled:opacity-40">{kind.toUpperCase()}</button>)}
           </div>
         </div>
 
