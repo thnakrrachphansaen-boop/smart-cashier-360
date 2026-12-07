@@ -11,6 +11,10 @@ const LS_SETTINGS_KEY = 'sc360_settings_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   shopName: 'ร้านค้าของฉัน',
   promptPayNumber: '',
+  promptPayName: '',
+  promptPayType: 'mobile',
+  voiceEnabled: true,
+  soundEnabled: false,
   defaultVatEnabled: false,
   theme: 'dark',
   hapticEnabled: true,
@@ -279,6 +283,7 @@ export function validateBackupPayload(raw: unknown): {
         changeAmount: Number(rec.changeAmount) || 0,
         changeBreakdown: Array.isArray(rec.changeBreakdown) ? rec.changeBreakdown : [],
         promptPayNumber: typeof rec.promptPayNumber === 'string' ? rec.promptPayNumber : undefined,
+        promptPayName: typeof rec.promptPayName === 'string' ? rec.promptPayName : undefined,
         shopName: typeof rec.shopName === 'string' ? rec.shopName : 'ร้านค้าของฉัน',
       });
     }
@@ -295,6 +300,10 @@ export function validateBackupPayload(raw: unknown): {
         ? rawSettings.shopName
         : DEFAULT_SETTINGS.shopName,
     promptPayNumber: typeof rawSettings.promptPayNumber === 'string' ? rawSettings.promptPayNumber : '',
+    promptPayName: typeof rawSettings.promptPayName === 'string' ? rawSettings.promptPayName : '',
+    promptPayType: rawSettings.promptPayType === 'national_id' ? 'national_id' : 'mobile',
+    voiceEnabled: rawSettings.voiceEnabled !== false,
+    soundEnabled: Boolean(rawSettings.soundEnabled),
     defaultVatEnabled: Boolean(rawSettings.defaultVatEnabled),
     theme: rawSettings.theme === 'light' ? 'light' : 'dark',
     hapticEnabled: rawSettings.hapticEnabled !== false,
