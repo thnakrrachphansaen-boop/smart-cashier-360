@@ -1,30 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Download, FileImage, FileText, TrendingUp } from 'lucide-react';
+import { Calendar, TrendingUp } from 'lucide-react';
 import { AppSettings, TransactionRecord } from '../types/cashier';
 import { formatTHB, roundMoney } from '../utils/calculatorEngine';
-import {
-  downloadReportJPG,
-  downloadReportPDF,
-  downloadReportPNG,
-  exportReportSummaryToCSV,
-  formatPaymentMethodThai,
-  formatThaiDateTime,
-  ReportSummaryExport,
-} from '../utils/exportUtils';
+import { formatPaymentMethodThai, formatThaiDateTime } from '../utils/exportUtils';
 import { formatPromptPayDisplay } from '../utils/promptPay';
 
 interface ReportsViewProps {
   transactions: TransactionRecord[];
   settings: AppSettings;
+  onOpenReceipt: (tx: TransactionRecord) => void;
 }
 
 type DatePreset = 'today' | '7days' | 'month' | 'custom' | 'all';
 
-export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings }) => {
+export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings, onOpenReceipt }) => {
   const [preset, setPreset] = useState<DatePreset>('today');
   const [customDate, setCustomDate] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
-  const [exportMsg, setExportMsg] = useState<string>('');
 
   const todayStr = new Date().toLocaleDateString('en-CA');
 
@@ -165,123 +157,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings
     return `RPT-${stamp}-${String(metrics.count).padStart(3, '0')}`;
   }, [metrics.count]);
 
-  const notifyExport = (msg: string) => {
-    setExportMsg(msg);
-    setTimeout(() => setExportMsg(''), 3000);
-  };
-
-  const buildExportPayload = (): ReportSummaryExport => ({
-    referenceCode,
-    generatedAt: new Date().toISOString(),
-    periodLabel,
-    shopName: settings.shopName,
-    promptPayNumber: settings.promptPayNumber,
-    ...metrics,
-    dailyRows: [...dailyRowsAll].reverse().map((d) => ({
-      dateLabel: d.label,
-      count: d.count,
-      cashTotal: d.cashTotal,
-      qrTotal: d.qrTotal,
-      mixedTotal: d.mixedTotal,
-      total: d.total,
-    })),
-    transactions: filteredTransactions,
-  });
-
-  const handleExportPDF = () => {
-    try {
-      downloadReportPDF(buildExportPayload());
-      notifyExport('ส่งออกรายงานสรุปยอดเป็นไฟล์ PDF แล้ว');
-    } catch {
-      notifyExport('ไม่สามารถสร้างไฟล์ PDF ได้');
-    }
-  };
-
-  const handleExportPNG = async () => {
-    try {
-      await downloadReportPNG(buildExportPayload());
-      notifyExport('ส่งออกรายงานสรุปยอดเป็นรูปภาพ PNG แล้ว');
-    } catch {
-      notifyExport('ไม่สามารถสร้างไฟล์ PNG ได้');
-    }
-  };
-
-  const handleExportJPG = async () => {
-    try {
-      await downloadReportJPG(buildExportPayload());
-      notifyExport('ส่งออกรายงานสรุปยอดเป็นรูปภาพ JPG แล้ว');
-    } catch {
-      notifyExport('ไม่สามารถสร้างไฟล์ JPG ได้');
-    }
-  };
-
-  const handleExportCSV = () => {
-    try {
-      exportReportSummaryToCSV(buildExportPayload());
-      notifyExport('ส่งออกรายงานสรุปยอดเป็นไฟล์ CSV แล้ว');
-    } catch {
-      notifyExport('ไม่สามารถสร้างไฟล์ CSV ได้');
-    }
-  };
 
   return (
     <div className="space-y-4">
-      {/* Header & Export Toolbar (PDF, PNG, JPG, CSV) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">รายงานสรุปยอด</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            ช่วงข้อมูล: {periodLabel} · {metrics.count} รายการ · อ้างอิง {referenceCode}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-4 sm:flex items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500 whitespace-nowrap"
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0" />
-            <span>PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportPNG()}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 whitespace-nowrap"
-          >
-            <FileImage className="h-3.5 w-3.5 shrink-0" />
-            <span>PNG</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportJPG()}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 whitespace-nowrap"
-          >
-            <FileImage className="h-3.5 w-3.5 shrink-0" />
-            <span>JPG</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:opacity-90 whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5 shrink-0" />
-            <span>CSV</span>
-          </button>
-        </div>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">รายงานสรุปยอด</h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">ช่วงข้อมูล: {periodLabel} · {metrics.count} รายการ · อ้างอิง {referenceCode}</p>
       </div>
-
-      {exportMsg && (
-        <div
-          role="status"
-          className="rounded-xl bg-emerald-500/12 border border-emerald-500/30 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300"
-        >
-          {exportMsg}
-        </div>
-      )}
 
       {/* Date Filter Selector */}
       <div className="rounded-2xl bg-white dark:bg-[#141C2F] border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
@@ -593,7 +475,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings
               รายการใบเสร็จอ้างอิงในรายงาน
             </h2>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              แสดง {Math.min(10, filteredTransactions.length)} จาก {filteredTransactions.length} รายการ
+              แสดงทั้งหมด {filteredTransactions.length} รายการ · แตะรายการเพื่อดูรายละเอียด
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -607,8 +489,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ transactions, settings
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                {filteredTransactions.slice(0, 10).map((tx) => (
-                  <tr key={tx.id}>
+                {filteredTransactions.map((tx) => (
+                  <tr key={tx.id} onClick={() => onOpenReceipt(tx)} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     <td className="py-2 pr-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                       #{tx.receiptNo}
                     </td>
