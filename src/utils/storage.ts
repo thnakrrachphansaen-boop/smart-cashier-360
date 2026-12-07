@@ -115,7 +115,7 @@ export async function loadSettings(): Promise<AppSettings> {
   } catch {
     // Ignore
   }
-  return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_SETTINGS, voiceEnabled: legacyVoiceEnabled };
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
