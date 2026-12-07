@@ -65,7 +65,16 @@ function writeLocalTransactions(txs: TransactionRecord[]): void {
   }
 }
 
+function loadLegacyVoicePreference(): boolean {
+  try {
+    return localStorage.getItem('sc360_voice_enabled_v1') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 export async function loadSettings(): Promise<AppSettings> {
+  const legacyVoiceEnabled = loadLegacyVoicePreference();
   try {
     const db = await openDatabase();
     if (db) {
@@ -80,7 +89,12 @@ export async function loadSettings(): Promise<AppSettings> {
         }
       });
       if (fromIdb) {
-        return { ...DEFAULT_SETTINGS, ...fromIdb };
+        const merged = { ...DEFAULT_SETTINGS, ...fromIdb };
+        if (typeof fromIdb.voiceEnabled !== 'boolean') merged.voiceEnabled = legacyVoiceEnabled;
+        if (typeof fromIdb.promptPayType !== 'string') {
+          merged.promptPayType = (String(fromIdb.promptPayNumber || '').replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile';
+        }
+        return merged;
       }
     }
   } catch {
@@ -90,7 +104,13 @@ export async function loadSettings(): Promise<AppSettings> {
   try {
     const raw = localStorage.getItem(LS_SETTINGS_KEY);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const saved = JSON.parse(raw) as Partial<AppSettings>;
+      const merged = { ...DEFAULT_SETTINGS, ...saved };
+      if (typeof saved.voiceEnabled !== 'boolean') merged.voiceEnabled = legacyVoiceEnabled;
+      if (typeof saved.promptPayType !== 'string') {
+        merged.promptPayType = (String(saved.promptPayNumber || '').replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile';
+      }
+      return merged;
     }
   } catch {
     // Ignore
@@ -301,7 +321,7 @@ export function validateBackupPayload(raw: unknown): {
         : DEFAULT_SETTINGS.shopName,
     promptPayNumber: typeof rawSettings.promptPayNumber === 'string' ? rawSettings.promptPayNumber : '',
     promptPayName: typeof rawSettings.promptPayName === 'string' ? rawSettings.promptPayName : '',
-    promptPayType: rawSettings.promptPayType === 'national_id' ? 'national_id' : 'mobile',
+    promptPayType: rawSettings.promptPayType === 'national_id' || (!rawSettings.promptPayType && typeof rawSettings.promptPayNumber === 'string' && rawSettings.promptPayNumber.replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile',
     voiceEnabled: rawSettings.voiceEnabled !== false,
     soundEnabled: Boolean(rawSettings.soundEnabled),
     defaultVatEnabled: Boolean(rawSettings.defaultVatEnabled),
