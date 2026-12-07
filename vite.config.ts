@@ -30,7 +30,7 @@ export default defineConfig(({ command }) => {
         manifest: {
           id: './',
           name: 'SMART CASHIER 360',
-          short_name: 'CASHIER 360',
+          short_name: 'SMART CASHIER 360',
           description: 'เครื่องคิดเงินอัจฉริยะบนมือถือ รองรับ PromptPay QR คำนวณเงินทอน ภาษี ส่วนลด ใบเสร็จ และรายงานสรุปยอด',
           theme_color: '#0B1120',
           background_color: '#0B1120',
@@ -40,24 +40,7 @@ export default defineConfig(({ command }) => {
           scope: './',
           lang: 'th',
           icons: [
-            {
-              src: './pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: './pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: './pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
+            { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           ],
         },
         workbox: {
@@ -132,16 +115,7 @@ export default defineConfig(({ command }) => {
                 start_url: '/',
                 scope: '/',
                 lang: 'th',
-                icons: [
-                  { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-                  { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-                  {
-                    src: '/pwa-maskable-512x512.png',
-                    sizes: '512x512',
-                    type: 'image/png',
-                    purpose: 'maskable',
-                  },
-                ],
+                icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
               })
             );
           });
