@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
-  Check, DatabaseBackup, Download, FileImage, FileText, Moon, Store, Sun, Trash2, Upload, Vibrate, Volume2, VolumeX,
+  Check, DatabaseBackup, Download, Moon, Store, Sun, Trash2, Upload, Vibrate, Volume2, VolumeX,
 } from 'lucide-react';
 import { AppSettings, TransactionRecord } from '../types/cashier';
 import {
