@@ -11,6 +11,10 @@ const LS_SETTINGS_KEY = 'sc360_settings_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   shopName: 'ร้านค้าของฉัน',
   promptPayNumber: '',
+  promptPayName: '',
+  promptPayType: 'mobile',
+  voiceEnabled: true,
+  soundEnabled: false,
   defaultVatEnabled: false,
   theme: 'dark',
   hapticEnabled: true,
@@ -61,7 +65,16 @@ function writeLocalTransactions(txs: TransactionRecord[]): void {
   }
 }
 
+function loadLegacyVoicePreference(): boolean {
+  try {
+    return localStorage.getItem('sc360_voice_enabled_v1') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 export async function loadSettings(): Promise<AppSettings> {
+  const legacyVoiceEnabled = loadLegacyVoicePreference();
   try {
     const db = await openDatabase();
     if (db) {
@@ -76,7 +89,12 @@ export async function loadSettings(): Promise<AppSettings> {
         }
       });
       if (fromIdb) {
-        return { ...DEFAULT_SETTINGS, ...fromIdb };
+        const merged = { ...DEFAULT_SETTINGS, ...fromIdb };
+        if (typeof fromIdb.voiceEnabled !== 'boolean') merged.voiceEnabled = legacyVoiceEnabled;
+        if (typeof fromIdb.promptPayType !== 'string') {
+          merged.promptPayType = (String(fromIdb.promptPayNumber || '').replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile';
+        }
+        return merged;
       }
     }
   } catch {
@@ -86,12 +104,18 @@ export async function loadSettings(): Promise<AppSettings> {
   try {
     const raw = localStorage.getItem(LS_SETTINGS_KEY);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const saved = JSON.parse(raw) as Partial<AppSettings>;
+      const merged = { ...DEFAULT_SETTINGS, ...saved };
+      if (typeof saved.voiceEnabled !== 'boolean') merged.voiceEnabled = legacyVoiceEnabled;
+      if (typeof saved.promptPayType !== 'string') {
+        merged.promptPayType = (String(saved.promptPayNumber || '').replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile';
+      }
+      return merged;
     }
   } catch {
     // Ignore
   }
-  return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_SETTINGS, voiceEnabled: legacyVoiceEnabled };
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
@@ -279,6 +303,7 @@ export function validateBackupPayload(raw: unknown): {
         changeAmount: Number(rec.changeAmount) || 0,
         changeBreakdown: Array.isArray(rec.changeBreakdown) ? rec.changeBreakdown : [],
         promptPayNumber: typeof rec.promptPayNumber === 'string' ? rec.promptPayNumber : undefined,
+        promptPayName: typeof rec.promptPayName === 'string' ? rec.promptPayName : undefined,
         shopName: typeof rec.shopName === 'string' ? rec.shopName : 'ร้านค้าของฉัน',
       });
     }
@@ -295,6 +320,10 @@ export function validateBackupPayload(raw: unknown): {
         ? rawSettings.shopName
         : DEFAULT_SETTINGS.shopName,
     promptPayNumber: typeof rawSettings.promptPayNumber === 'string' ? rawSettings.promptPayNumber : '',
+    promptPayName: typeof rawSettings.promptPayName === 'string' ? rawSettings.promptPayName : '',
+    promptPayType: rawSettings.promptPayType === 'national_id' || (!rawSettings.promptPayType && typeof rawSettings.promptPayNumber === 'string' && rawSettings.promptPayNumber.replace(/[^0-9]/g, '').length === 13) ? 'national_id' : 'mobile',
+    voiceEnabled: rawSettings.voiceEnabled !== false,
+    soundEnabled: Boolean(rawSettings.soundEnabled),
     defaultVatEnabled: Boolean(rawSettings.defaultVatEnabled),
     theme: rawSettings.theme === 'light' ? 'light' : 'dark',
     hapticEnabled: rawSettings.hapticEnabled !== false,

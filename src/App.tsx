@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Calculator, History, Moon, Settings, Sun } from 'lucide-react';
 import { CalculatorWorkspace } from './components/CalculatorWorkspace';
 import { HistoryView } from './components/HistoryView';
@@ -22,6 +22,8 @@ import {
 } from './utils/calculatorEngine';
 import { generateTransactionRefNo } from './utils/exportUtils';
 import { HapticPattern, setGlobalHapticEnabled, triggerHaptic } from './utils/haptics';
+import { playCalculatorKeySound } from './utils/sound';
+import { speakPaymentAnnouncement } from './utils/voiceAnnouncement';
 import {
   clearAllTransactions,
   DEFAULT_SETTINGS,
@@ -52,6 +54,7 @@ export default function App() {
   const [pendingExprAmount, setPendingExprAmount] = useState<number>(0);
   const [activeTransactionRefNo, setActiveTransactionRefNo] = useState<string>('');
   const [activeReceipt, setActiveReceipt] = useState<TransactionRecord | null>(null);
+  const pendingAnnouncementRef = useRef<boolean>(false);
 
   // Load persisted settings & transactions directly from IndexedDB / localStorage
   useEffect(() => {
@@ -93,6 +96,23 @@ export default function App() {
   useEffect(() => {
     setGlobalHapticEnabled(settings.hapticEnabled);
   }, [settings.hapticEnabled]);
+
+  useEffect(() => {
+    if (!pendingAnnouncementRef.current || !activeReceipt) return;
+    pendingAnnouncementRef.current = false;
+    if (settings.voiceEnabled) speakPaymentAnnouncement(activeReceipt.paymentMethod);
+  }, [activeReceipt, settings.voiceEnabled]);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (!settings.soundEnabled) return;
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button:not(:disabled)[data-sound="key"]');
+      if (btn) playCalculatorKeySound();
+    };
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [settings.soundEnabled]);
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -192,6 +212,8 @@ export default function App() {
       changeBreakdown: calculateChangeBreakdown(paymentData.changeAmount),
       promptPayNumber:
         paymentData.qrAmount > 0 ? settings.promptPayNumber : undefined,
+      promptPayName:
+        paymentData.qrAmount > 0 ? settings.promptPayName : undefined,
       shopName: settings.shopName,
     };
 
@@ -203,6 +225,7 @@ export default function App() {
     setPendingExprAmount(0);
     setVatEnabled(settings.defaultVatEnabled);
     setResetCounter((c) => c + 1);
+    pendingAnnouncementRef.current = true;
     setActiveReceipt(record);
   };
 
@@ -330,7 +353,11 @@ export default function App() {
             )}
 
             {activeTab === 'reports' && (
-              <ReportsView transactions={transactions} settings={settings} />
+              <ReportsView
+                transactions={transactions}
+                settings={settings}
+                onOpenReceipt={(tx) => setActiveReceipt(tx)}
+              />
             )}
 
             {activeTab === 'settings' && (

@@ -4,6 +4,8 @@ export type DiscountType = 'amount' | 'percent';
 
 export type ThemeMode = 'dark' | 'light';
 
+export type PromptPayType = 'mobile' | 'national_id';
+
 export type ActiveTab = 'calculator' | 'history' | 'reports' | 'settings';
 
 export interface BillItem {
@@ -40,12 +42,17 @@ export interface TransactionRecord {
   changeAmount: number;
   changeBreakdown: ChangeDenomination[];
   promptPayNumber?: string;
+  promptPayName?: string;
   shopName: string;
 }
 
 export interface AppSettings {
   shopName: string;
   promptPayNumber: string;
+  promptPayName: string;
+  promptPayType: PromptPayType;
+  voiceEnabled: boolean;
+  soundEnabled: boolean;
   defaultVatEnabled: boolean;
   theme: ThemeMode;
   hapticEnabled: boolean;
