@@ -105,7 +105,7 @@ export default defineConfig(({ command }) => {
               JSON.stringify({
                 id: '/',
                 name: 'SMART CASHIER 360',
-                short_name: 'CASHIER 360',
+                short_name: 'SMART CASHIER 360',
                 description:
                   'เครื่องคิดเงินอัจฉริยะบนมือถือ รองรับ PromptPay QR คำนวณเงินทอน ภาษี ส่วนลด ใบเสร็จ และรายงานสรุปยอด',
                 theme_color: '#0B1120',
